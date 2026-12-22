@@ -1,4 +1,5 @@
 import Column from './components/Column'
+import { useBoard } from './hooks/useBoard'
 import type { Column as ColumnType } from './types'
 
 const columns: ColumnType[] = [
@@ -8,6 +9,8 @@ const columns: ColumnType[] = [
 ]
 
 function App() {
+  const { tasks } = useBoard()
+
   return (
     <div className="min-h-screen bg-slate-900">
       <header className="border-b border-slate-700 px-6 py-4">
@@ -16,7 +19,11 @@ function App() {
 
       <main className="flex gap-6 overflow-x-auto p-6">
         {columns.map((column) => (
-          <Column key={column.id} column={column} />
+          <Column
+            key={column.id}
+            column={column}
+            tasks={tasks.filter((task) => task.status === column.id)}
+          />
         ))}
       </main>
     </div>

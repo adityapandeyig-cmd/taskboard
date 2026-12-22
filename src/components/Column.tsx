@@ -1,3 +1,4 @@
+import { useDroppable } from '@dnd-kit/core'
 import type { Column as ColumnType, Task } from '../types'
 import TaskCard from './TaskCard'
 
@@ -9,8 +10,15 @@ interface ColumnProps {
 }
 
 function Column({ column, tasks, onDeleteTask, onEditTask }: ColumnProps) {
+  const { setNodeRef, isOver } = useDroppable({ id: column.id })
+
   return (
-    <div className="min-h-40 w-80 shrink-0 rounded-xl bg-slate-800 p-4">
+    <div
+      ref={setNodeRef}
+      className={`min-h-40 w-80 shrink-0 rounded-xl p-4 transition-colors ${
+        isOver ? 'bg-slate-700' : 'bg-slate-800'
+      }`}
+    >
       <h2 className="mb-4 text-lg font-semibold text-white">
         {column.title}{' '}
         <span className="text-sm font-normal text-slate-400">

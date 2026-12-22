@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDraggable } from '@dnd-kit/core'
 import type { Task } from '../types'
 
 interface TaskCardProps {
@@ -10,6 +11,13 @@ interface TaskCardProps {
 function TaskCard({ task, onDelete, onEdit }: TaskCardProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(task.title)
+
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({ id: task.id, disabled: isEditing })
+
+  const style = transform
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
+    : undefined
 
   function save() {
     const trimmed = draft.trim()
@@ -52,7 +60,15 @@ function TaskCard({ task, onDelete, onEdit }: TaskCardProps) {
   }
 
   return (
-    <div className="flex items-start justify-between gap-2 rounded-lg bg-slate-700 p-3 text-sm text-white shadow">
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      className={`flex cursor-grab items-start justify-between gap-2 rounded-lg bg-slate-700 p-3 text-sm text-white shadow ${
+        isDragging ? 'relative z-50 cursor-grabbing opacity-80 shadow-xl' : ''
+      }`}
+    >
       <span className="break-words">{task.title}</span>
       <div className="flex shrink-0 gap-3 text-xs">
         <button

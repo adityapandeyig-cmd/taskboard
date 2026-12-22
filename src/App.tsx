@@ -1,7 +1,14 @@
+import {
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
 import AddTaskForm from './components/AddTaskForm'
 import Column from './components/Column'
 import { useBoard } from './hooks/useBoard'
-import type { Column as ColumnType } from './types'
+import type { Column as ColumnType, Status } from './types'
 
 const columns: ColumnType[] = [
   { id: 'todo', title: 'To Do' },
@@ -10,7 +17,17 @@ const columns: ColumnType[] = [
 ]
 
 function App() {
-  const { tasks, addTask, deleteTask, updateTask } = useBoard()
+  const { tasks, addTask, deleteTask, updateTask, moveTask } = useBoard()
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over) return
+    moveTask(String(active.id), over.id as Status)
+  }
 
   return (
     <div className="min-h-screen bg-slate-900">
@@ -20,17 +37,19 @@ function App() {
 
       <AddTaskForm onAdd={addTask} />
 
-      <main className="flex gap-6 overflow-x-auto p-6">
-        {columns.map((column) => (
-          <Column
-            key={column.id}
-            column={column}
-            tasks={tasks.filter((task) => task.status === column.id)}
-            onDeleteTask={deleteTask}
-            onEditTask={updateTask}
-          />
-        ))}
-      </main>
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <main className="flex gap-6 overflow-x-auto p-6">
+          {columns.map((column) => (
+            <Column
+              key={column.id}
+              column={column}
+              tasks={tasks.filter((task) => task.status === column.id)}
+              onDeleteTask={deleteTask}
+              onEditTask={updateTask}
+            />
+          ))}
+        </main>
+      </DndContext>
     </div>
   )
 }

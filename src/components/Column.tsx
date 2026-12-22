@@ -4,11 +4,13 @@ import TaskCard from './TaskCard'
 interface ColumnProps {
   column: ColumnType
   tasks: Task[]
+  onDeleteTask: (id: string) => void
+  onEditTask: (id: string, title: string) => void
 }
 
-function Column({ column, tasks }: ColumnProps) {
+function Column({ column, tasks, onDeleteTask, onEditTask }: ColumnProps) {
   return (
-    <div className="w-80 shrink-0 rounded-xl bg-slate-800 p-4">
+    <div className="min-h-40 w-80 shrink-0 rounded-xl bg-slate-800 p-4">
       <h2 className="mb-4 text-lg font-semibold text-white">
         {column.title}{' '}
         <span className="text-sm font-normal text-slate-400">
@@ -22,7 +24,14 @@ function Column({ column, tasks }: ColumnProps) {
             No tasks yet
           </div>
         ) : (
-          tasks.map((task) => <TaskCard key={task.id} task={task} />)
+          tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              onDelete={onDeleteTask}
+              onEdit={onEditTask}
+            />
+          ))
         )}
       </div>
     </div>

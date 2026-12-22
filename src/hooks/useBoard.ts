@@ -13,5 +13,21 @@ export function useBoard() {
     setTasks((current) => [...current, newTask])
   }
 
-  return { tasks, addTask }
+  function deleteTask(id: string) {
+    setTasks((current) => current.filter((task) => task.id !== id))
+  }
+
+  function updateTask(id: string, title: string) {
+    setTasks((current) =>
+      current.map((task) => (task.id === id ? { ...task, title } : task)),
+    )
+  }
+
+  function moveTask(id: string, status: Status) {
+    setTasks((current) =>
+      current.map((task) => (task.id === id ? { ...task, status } : task)),
+    )
+  }
+
+  return { tasks, addTask, deleteTask, updateTask, moveTask }
 }

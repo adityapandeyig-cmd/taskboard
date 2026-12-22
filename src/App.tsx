@@ -10,7 +10,7 @@ const columns: ColumnType[] = [
 ]
 
 function App() {
-  const { tasks, addTask } = useBoard()
+  const { tasks, addTask, deleteTask, updateTask } = useBoard()
 
   return (
     <div className="min-h-screen bg-slate-900">
@@ -26,6 +26,8 @@ function App() {
             key={column.id}
             column={column}
             tasks={tasks.filter((task) => task.status === column.id)}
+            onDeleteTask={deleteTask}
+            onEditTask={updateTask}
           />
         ))}
       </main>

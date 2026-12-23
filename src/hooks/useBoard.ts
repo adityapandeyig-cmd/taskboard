@@ -1,57 +1,138 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { arrayMove } from '@dnd-kit/sortable'
+import { supabase } from '../lib/supabase'
 import type { Status, Task } from '../types'
 
 const COLUMN_IDS: string[] = ['todo', 'in-progress', 'done']
 
-export function useBoard() {
-  const [tasks, setTasks] = useState<Task[]>([
-    { id: '1', title: 'Learn React basics', status: 'todo' },
-    { id: '2', title: 'Build the TaskBoard', status: 'in-progress' },
-    { id: '3', title: 'Set up GitHub', status: 'done' },
-  ])
+export function useBoard(userId: string) {
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  function addTask(title: string, status: Status) {
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadTasks() {
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('id, title, status')
+        .order('position', { ascending: true })
+
+      if (cancelled) return
+      if (error) {
+        setError(error.message)
+      } else {
+        setTasks(data as Task[])
+      }
+      setLoading(false)
+    }
+
+    loadTasks()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function addTask(title: string, status: Status) {
     const newTask: Task = { id: crypto.randomUUID(), title, status }
-    setTasks((current) => [...current, newTask])
+    const previous = tasks
+    setTasks([...previous, newTask])
+
+    const { error } = await supabase
+      .from('tasks')
+      .insert({ id: newTask.id, user_id: userId, title, status })
+
+    if (error) {
+      setTasks(previous)
+      setError(error.message)
+    }
   }
 
-  function deleteTask(id: string) {
-    setTasks((current) => current.filter((task) => task.id !== id))
+  async function deleteTask(id: string) {
+    const previous = tasks
+    setTasks(previous.filter((task) => task.id !== id))
+
+    const { error } = await supabase.from('tasks').delete().eq('id', id)
+
+    if (error) {
+      setTasks(previous)
+      setError(error.message)
+    }
   }
 
-  function updateTask(id: string, title: string) {
-    setTasks((current) =>
-      current.map((task) => (task.id === id ? { ...task, title } : task)),
+  async function updateTask(id: string, title: string) {
+    const previous = tasks
+    setTasks(
+      previous.map((task) => (task.id === id ? { ...task, title } : task)),
     )
+
+    const { error } = await supabase.from('tasks').update({ title }).eq('id', id)
+
+    if (error) {
+      setTasks(previous)
+      setError(error.message)
+    }
   }
 
-  function moveTask(activeId: string, overId: string) {
+  async function moveTask(activeId: string, overId: string) {
     if (activeId === overId) return
 
-    setTasks((current) => {
-      const activeIndex = current.findIndex((task) => task.id === activeId)
-      if (activeIndex === -1) return current
-      const activeTask = current[activeIndex]
+    const previous = tasks
+    const activeIndex = previous.findIndex((task) => task.id === activeId)
+    if (activeIndex === -1) return
+    const activeTask = previous[activeIndex]
 
+    let next: Task[]
+
+    if (COLUMN_IDS.includes(overId)) {
       // Dropped on a column itself: send the card to the end of that column
-      if (COLUMN_IDS.includes(overId)) {
-        const rest = current.filter((task) => task.id !== activeId)
-        return [...rest, { ...activeTask, status: overId as Status }]
-      }
-
+      const rest = previous.filter((task) => task.id !== activeId)
+      next = [...rest, { ...activeTask, status: overId as Status }]
+    } else {
       // Dropped on another card: take that card's column and position
-      const overIndex = current.findIndex((task) => task.id === overId)
-      if (overIndex === -1) return current
+      const overIndex = previous.findIndex((task) => task.id === overId)
+      if (overIndex === -1) return
 
-      const updated = current.map((task) =>
+      const updated = previous.map((task) =>
         task.id === activeId
-          ? { ...task, status: current[overIndex].status }
+          ? { ...task, status: previous[overIndex].status }
           : task,
       )
-      return arrayMove(updated, activeIndex, overIndex)
-    })
+      next = arrayMove(updated, activeIndex, overIndex)
+    }
+
+    setTasks(next)
+
+    const rows = next.map((task, index) => ({
+      id: task.id,
+      user_id: userId,
+      title: task.title,
+      status: task.status,
+      position: index,
+    }))
+
+    const { error } = await supabase.from('tasks').upsert(rows)
+
+    if (error) {
+      setTasks(previous)
+      setError(error.message)
+    }
   }
 
-  return { tasks, addTask, deleteTask, updateTask, moveTask }
+  function clearError() {
+    setError(null)
+  }
+
+  return {
+    tasks,
+    loading,
+    error,
+    clearError,
+    addTask,
+    deleteTask,
+    updateTask,
+    moveTask,
+  }
 }
